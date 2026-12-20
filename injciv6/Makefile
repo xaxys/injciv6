@@ -1,6 +1,7 @@
+# injciv6: injciv6.exe (inject) and civ6remove.exe (clean unload), 64-bit only (Civilization VI is x64)
 vpath %.cpp ../src
 cxx = g++
-cxxflags = -c -O1 -I ../inc
+cxxflags = -c -O2 -std=gnu++17 -I ../inc -Wall -Wextra -Werror -D_WIN32_WINNT=0x0601 -DUNICODE -D_UNICODE
 cxx64prefix = x86_64-w64-mingw32-
 objdir = ./obj/
 bindir = ../bin/
@@ -14,18 +15,18 @@ target_remove = $(bindir)civ6remove.exe
 all: check $(target_inject) $(target_remove)
 
 $(target_inject): $(obj_inject)
-	$(cxx64prefix)$(cxx) -o $@ $^ -static -mwindows
+	$(cxx64prefix)$(cxx) -o $@ $^ -static -s -mwindows
 
 $(target_remove): $(obj_remove)
-	$(cxx64prefix)$(cxx) -o $@ $^ -static -mwindows
+	$(cxx64prefix)$(cxx) -o $@ $^ -static -s -mwindows
 
-$(objdir)%.o: %.cpp
+$(objdir)%.o: %.cpp injciv6.h ../inc/inject.h
 	$(cxx64prefix)$(cxx) $(cxxflags) -o $@ $<
 
-.PHONY: check clean
+.PHONY: check clean all
 
 check:
 	@ if not exist obj md obj
 
 clean:
-	@ if exist obj del obj\*.o
+	@ if exist obj del /q obj\*.o

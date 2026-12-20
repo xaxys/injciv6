@@ -1,44 +1,50 @@
 # Copyright (C) 2023 xaxys. All rights reserved.
+# injciv6-gui v2：纯 Go 构建（无 cgo），不修改全局 go env。
 PACKAGE_NAME := injciv6-gui
 
-GO         ?= go.exe
-PWD        := ${CURDIR}
+GO         ?= go
 TARGET     := $(PACKAGE_NAME).exe
-BUILD_TAGS := $(shell git describe --tags --always --dirty="-dev")
-BUILD_TIME := $(shell echo %date% %time%)
+BIN_DIR    := ../bin
+VERSION    := 0.4.0
+BUILD_TAGS := $(shell git describe --tags --always --dirty=-dev)
+BUILD_TIME := $(shell powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'")
 GIT_COMMIT := $(shell git rev-parse --short HEAD)
-GO_VERSION := $(subst go version ,,$(shell go version))
-BIN_DIR	   := $(PWD)/../bin
+GO_VERSION := $(subst go version ,,$(shell $(GO) version))
+GOWINRES   ?= go-winres
 
-CXX64PREFIX    := x86_64-w64-mingw32-
-CC             := $(CXX64PREFIX)gcc
-CXX            := $(CXX64PREFIX)g++
+LDFLAGS := -s -w -H windowsgui \
+	-X 'injciv6-gui/ui.Version=$(VERSION)' \
+	-X 'injciv6-gui/ui.BuildTags=$(BUILD_TAGS)' \
+	-X 'injciv6-gui/ui.BuildTime=$(BUILD_TIME)' \
+	-X 'injciv6-gui/ui.GitCommit=$(GIT_COMMIT)' \
+	-X 'injciv6-gui/ui.GoVersion=$(GO_VERSION)'
 
-ICONS := $(PWD)/assets/inject.ico,$(PWD)/assets/host.ico,$(PWD)/assets/remote.ico,$(PWD)/assets/tool.ico,$(PWD)/assets/about.ico
+# 仅对本次 make 生效的环境变量（不会写入全局 go env）
+export CGO_ENABLED := 0
+export GOOS := windows
+export GOARCH := amd64
 
 all: gen build
 
 setup:
 	@$(GO) install github.com/tc-hib/go-winres@latest
 
-gen: setup
+gen:
 	@echo Generating resources...
-	@go-winres make
+	@$(GOWINRES) make --arch amd64
 
 build:
-	@echo Building $(PACKAGE_NAME) ...
-	@$(GO) env -w CGO_ENABLED=1 CC="$(CC)" CXX="$(CXX)"
-	@$(GO) build \
-		-tags walk_use_cgo \
-		-ldflags="-H windowsgui -X 'injciv6-gui/components.BuildTags=$(BUILD_TAGS)' -X 'injciv6-gui/components.BuildTime=$(BUILD_TIME)' -X 'injciv6-gui/components.GitCommit=$(GIT_COMMIT)' -X 'injciv6-gui/components.GoVersion=$(GO_VERSION)'" \
-		-o $(BIN_DIR)/$(TARGET)
+	@echo Building $(PACKAGE_NAME) $(VERSION) ...
+	@$(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/$(TARGET) .
+
+test:
+	@$(GO) vet ./...
+	@$(GO) test ./core/... -count=1
 
 run: build
-	@echo Running $(PACKAGE_NAME) ...
 	@$(BIN_DIR)/$(TARGET)
 
 clean:
-	@$(GO) clean -cache
-	@del *.syso
+	-@del /q rsrc_windows_*.syso 2>nul
 
-.PHONY: all gen setup build run cleans
+.PHONY: all gen setup build test run clean

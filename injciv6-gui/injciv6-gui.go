@@ -1,70 +1,78 @@
 package main
 
 import (
-	"injciv6-gui/components"
-	"injciv6-gui/service"
-	"injciv6-gui/utils"
+	"flag"
+	"fmt"
+	"os"
+	"runtime/debug"
+	"time"
+
+	"injciv6-gui/core/winx"
+	"injciv6-gui/ui"
 
 	"github.com/lxn/walk"
-	. "github.com/lxn/walk/declarative"
+	"golang.org/x/sys/windows"
 )
 
-var (
-	amw        *components.AppMainWindow
-	appIcon    *walk.Icon
-	hostIcon   *walk.Icon
-	remoteIcon *walk.Icon
-	toolIcon   *walk.Icon
-	aboutIcon  *walk.Icon
-)
-
-func init() {
-	appIcon, _ = walk.NewIconFromResourceId(3)
-	hostIcon, _ = walk.NewIconFromResourceId(4)
-	remoteIcon, _ = walk.NewIconFromResourceId(5)
-	toolIcon, _ = walk.NewIconFromResourceId(6)
-	aboutIcon, _ = walk.NewIconFromResourceId(7)
+func dbg(format string, args ...interface{}) {
+	if os.Getenv("INJCIV6_GUI_DEBUG") != "" {
+		fmt.Fprintf(os.Stderr, format+"\n", args...)
+	}
 }
 
 func main() {
-	if utils.IsAdmin() {
-		seDebug := utils.GrantSeDebugPrivilege()
-		service.Set("SeDebugPrivilege", seDebug)
+	page := flag.Int("page", -1, "启动时显示的页面 0=房主 1=客机 2=状态 3=工具 4=关于")
+	restarted := flag.Bool("restarted", false, "内部使用：提权重启")
+	flag.Parse()
+
+	defer func() {
+		if r := recover(); r != nil {
+			msg := fmt.Sprintf("助手遇到意外错误，即将退出：\n\n%v\n\n%s", r, debug.Stack())
+			fmt.Fprintln(os.Stderr, msg)
+			walk.MsgBox(nil, "injciv6-gui 崩溃", msg, walk.MsgBoxIconError)
+			os.Exit(1)
+		}
+	}()
+
+	// 单实例：避免两个助手同时占用测通端口/重复注入（设置 INJCIV6_GUI_MULTI=1 可跳过，供测试/多开使用）
+	var mutex windows.Handle
+	if os.Getenv("INJCIV6_GUI_MULTI") == "" {
+		name, _ := windows.UTF16PtrFromString(`Local\injciv6-gui-single-instance`)
+		for i := 0; ; i++ {
+			h, err := windows.CreateMutex(nil, true, name)
+			dbg("mutex h=%v err=%v", h, err)
+			if err == nil {
+				mutex = h
+				break
+			}
+			if h != 0 {
+				windows.CloseHandle(h)
+			}
+			if err == windows.ERROR_ALREADY_EXISTS && *restarted && i < 30 {
+				time.Sleep(200 * time.Millisecond) // 等待旧实例退出
+				continue
+			}
+			if err == windows.ERROR_ALREADY_EXISTS {
+				walk.MsgBox(nil, "文明6联机助手", "助手已经在运行了，请在任务栏中找到它。", walk.MsgBoxIconInformation)
+				return
+			}
+			break
+		}
 	}
-	cfg := &components.MultiPageMainWindowConfig{
-		Name:    "mainWindow",
-		Icon:    appIcon,
-		Font:    Font{PointSize: 11},
-		Size:    Size{Width: 550, Height: 220},
-		MinSize: Size{Width: 550, Height: 220},
-		PageCfgs: []components.PageConfig{
-			{
-				Title:   "服务器",
-				Image:   hostIcon,
-				NewPage: components.NewServerPage,
-			},
-			{
-				Title:   "客户端",
-				Image:   remoteIcon,
-				NewPage: components.NewClientPage,
-			},
-			{
-				Title:   "工具",
-				Image:   toolIcon,
-				NewPage: components.NewToolsPage,
-			},
-			{
-				Title:   "关于",
-				Image:   aboutIcon,
-				NewPage: components.NewAboutPage,
-			},
-		},
+	defer func() {
+		if mutex != 0 {
+			windows.ReleaseMutex(mutex)
+			windows.CloseHandle(mutex)
+		}
+	}()
+
+	if winx.IsAdmin() {
+		winx.EnableSeDebug()
 	}
-	amw, err := components.NewAppMainWindow("injciv6-gui", cfg)
-	if err != nil {
-		panic(err)
+	dbg("starting ui")
+	if err := ui.Run(*page); err != nil {
+		dbg("ui.Run error: %v", err)
+		walk.MsgBox(nil, "启动失败", "界面创建失败："+err.Error(), walk.MsgBoxIconError)
+		os.Exit(1)
 	}
-	service.Set("AppMainWindowHandle", amw)
-	amw.RefreshTitle()
-	amw.Run()
 }

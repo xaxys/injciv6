@@ -5,10 +5,10 @@
         "use-common-controls-v6": true,
         "dpi-awareness": "per monitor v2",
         "identity": {
-          "name": "",
-          "version": ""
+          "name": "injciv6.gui",
+          "version": "0.4.0.0"
         },
-        "description": "",
+        "description": "文明6联机助手 injciv6",
         "minimum-os": "win7",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -17,7 +17,7 @@
         "disable-window-filtering": false,
         "high-resolution-scrolling-aware": false,
         "ultra-high-resolution-scrolling-aware": false,
-        "long-path-aware": false,
+        "long-path-aware": true,
         "printer-driver-isolation": false,
         "gdi-scaling": false,
         "segment-heap": false
@@ -28,23 +28,23 @@
     "#2": {
       "0000": {
         "fixed": {
-          "file_version": "0.3.3.0",
-          "product_version": "0.3.3.0",
+          "file_version": "0.4.0.0",
+          "product_version": "0.4.0.0",
           "flags": ""
         },
         "info": {
           "0409": {
-            "Comments": "",
+            "Comments": "Civilization VI LAN-over-IP helper",
             "CompanyName": "",
-            "FileDescription": "injciv6 GUI",
-            "FileVersion": "0.3.3.0",
-            "InternalName": "",
+            "FileDescription": "文明6联机助手 injciv6",
+            "FileVersion": "0.4.0.0",
+            "InternalName": "injciv6-gui",
             "LegalCopyright": "© xaxys",
             "LegalTrademarks": "",
             "OriginalFilename": "injciv6-gui.exe",
             "PrivateBuild": "",
-            "ProductName": "injciv6-gui",
-            "ProductVersion": "0.3.3.0",
+            "ProductName": "injciv6",
+            "ProductVersion": "0.4.0.0",
             "SpecialBuild": ""
           }
         }
@@ -69,6 +69,12 @@
     },
     "#7": {
       "0000": "about.ico"
+    },
+    "#8": {
+      "0000": "host-fill.ico"
+    },
+    "#9": {
+      "0000": "remote-fill.ico"
     }
   }
 }

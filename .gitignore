@@ -11,3 +11,13 @@ mingw64/*
 temp/*
 .vscode/*
 **/.assets/*
+__pycache__/
+*.pyc
+tests/_work/
+tests/core_unit/tmp/
+tests/core_unit/obj/
+tests/core_unit/out_*.txt
+tests/ipc/ipc_layout_c.json
+injciv6-log.txt
+injciv6-config.json
+dist/
