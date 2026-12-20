@@ -1,25 +1,35 @@
 #pragma once
 
+#include <winsock2.h>
+#include <windows.h>
 #include <shellapi.h>
+#include <stdio.h>
+#include <wchar.h>
 #include "inject.h"
 
-inline bool runas_admin(const char *exename, const char* args = NULL)
-{
-    SHELLEXECUTEINFOA sei;
+inline bool runas_admin(const wchar_t *exename, const wchar_t *args = NULL) {
+    SHELLEXECUTEINFOW sei;
     memset(&sei, 0, sizeof(sei));
     sei.cbSize = sizeof(sei);
     sei.fMask = SEE_MASK_FLAG_DDEWAIT | SEE_MASK_FLAG_NO_UI;
-    sei.lpVerb = "runas";
+    sei.lpVerb = L"runas";
     sei.lpFile = exename;
     sei.nShow = SW_SHOWNORMAL;
     sei.lpParameters = args;
-    return ShellExecuteExA(&sei);
+    return ShellExecuteExW(&sei);
 }
 
-inline DWORD get_bg3_proc()
-{
-    DWORD pid = find_pid_by_name("bg3.exe");
-    if (pid == 0)
-        pid = find_pid_by_name("bg3_dx11.exe");
+inline DWORD get_bg3_proc() {
+    DWORD pid = find_pid_by_name(L"bg3.exe");
+    if (pid == 0) pid = find_pid_by_name(L"bg3_dx11.exe");
     return pid;
+}
+
+inline bool sibling_path(wchar_t *out, DWORD cap, const wchar_t *file) {
+    DWORD n = GetModuleFileNameW(NULL, out, cap);
+    if (n == 0 || n >= cap) return false;
+    wchar_t *pos = wcsrchr(out, L'\\');
+    if (!pos) return false;
+    pos[1] = L'\0';
+    return wcscat_s(out, cap, file) == 0;
 }

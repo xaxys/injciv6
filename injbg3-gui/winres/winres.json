@@ -5,10 +5,10 @@
         "use-common-controls-v6": true,
         "dpi-awareness": "per monitor v2",
         "identity": {
-          "name": "",
-          "version": ""
+          "name": "injbg3.gui",
+          "version": "0.4.0.0"
         },
-        "description": "",
+        "description": "博德之门3联机助手 injbg3",
         "minimum-os": "win7",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -17,7 +17,7 @@
         "disable-window-filtering": false,
         "high-resolution-scrolling-aware": false,
         "ultra-high-resolution-scrolling-aware": false,
-        "long-path-aware": false,
+        "long-path-aware": true,
         "printer-driver-isolation": false,
         "gdi-scaling": false,
         "segment-heap": false
@@ -28,23 +28,23 @@
     "#2": {
       "0000": {
         "fixed": {
-          "file_version": "0.3.2.0",
-          "product_version": "0.3.2.0",
+          "file_version": "0.4.0.0",
+          "product_version": "0.4.0.0",
           "flags": ""
         },
         "info": {
           "0409": {
-            "Comments": "",
+            "Comments": "Baldur's Gate 3 LAN-over-IP helper",
             "CompanyName": "",
-            "FileDescription": "injbg3 GUI",
-            "FileVersion": "0.3.2.0",
-            "InternalName": "",
+            "FileDescription": "博德之门3联机助手 injbg3",
+            "FileVersion": "0.4.0.0",
+            "InternalName": "injbg3-gui",
             "LegalCopyright": "© xaxys",
             "LegalTrademarks": "",
             "OriginalFilename": "injbg3-gui.exe",
             "PrivateBuild": "",
-            "ProductName": "injbg3-gui",
-            "ProductVersion": "0.3.2.0",
+            "ProductName": "injbg3",
+            "ProductVersion": "0.4.0.0",
             "SpecialBuild": ""
           }
         }
@@ -69,6 +69,12 @@
     },
     "#7": {
       "0000": "about.ico"
+    },
+    "#8": {
+      "0000": "host-fill.ico"
+    },
+    "#9": {
+      "0000": "remote-fill.ico"
     }
   }
 }

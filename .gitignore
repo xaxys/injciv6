@@ -11,3 +11,13 @@ mingw64/*
 temp/*
 .vscode/*
 **/.assets/*
+tests/_work/
+tests/core_unit/tmp/
+tests/core_unit/obj/
+tests/core_unit/*.exe
+tests/core_unit/out_*.txt
+**/__pycache__/
+*.pyc
+injbg3-log.txt
+injbg3-config.json
+dist/
