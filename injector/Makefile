@@ -12,7 +12,11 @@ obj64 = $(patsubst %.cpp, $(objdir)%_64.o, $(src))
 target32 = $(bindir)injector32.exe
 target64 = $(bindir)injector64.exe
 
+ifeq ($(OS),Windows_NT)
 HAVE32 ?= $(shell where $(cxx32prefix)$(cxx) 2>NUL)
+else
+HAVE32 ?= $(shell command -v $(cxx32prefix)$(cxx) 2>/dev/null)
+endif
 targets = $(target64)
 ifneq ($(strip $(HAVE32)),)
 targets += $(target32)
@@ -35,7 +39,15 @@ $(objdir)%_64.o: %.cpp ../inc/inject.h ../inc/platform.h
 .PHONY: check clean all
 
 check:
+ifeq ($(OS),Windows_NT)
 	@ if not exist obj md obj
+else
+	@ mkdir -p obj $(bindir)
+endif
 
 clean:
+ifeq ($(OS),Windows_NT)
 	@ if exist obj del /q obj\*.o
+else
+	@ rm -f obj/*.o
+endif

@@ -17,7 +17,11 @@ target32 = $(bindir)hookdll32.dll
 target64 = $(bindir)hookdll64.dll
 
 # 32-bit build only when the cross compiler exists (override with HAVE32=1 / HAVE32=)
+ifeq ($(OS),Windows_NT)
 HAVE32 ?= $(shell where $(cxx32prefix)$(cxx) 2>NUL)
+else
+HAVE32 ?= $(shell command -v $(cxx32prefix)$(cxx) 2>/dev/null)
+endif
 targets = $(target64)
 ifneq ($(strip $(HAVE32)),)
 targets += $(target32)
@@ -40,10 +44,18 @@ $(objdir)%_64.o: %.cpp $(hdr)
 .PHONY: check clean all
 
 check:
+ifeq ($(OS),Windows_NT)
 	@ if not exist obj md obj
+else
+	@ mkdir -p obj $(bindir)
+endif
 ifeq ($(strip $(HAVE32)),)
 	@ echo [hookdll] i686-w64-mingw32-g++ not found, building 64-bit only
 endif
 
 clean:
+ifeq ($(OS),Windows_NT)
 	@ if exist obj del /q obj\*.o
+else
+	@ rm -f obj/*.o
+endif
