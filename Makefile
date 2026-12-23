@@ -9,6 +9,12 @@ all: $(subdir)
 core: $(coredir)
 	@ echo Core make done !
 
+# native Linux Qt6 GUI (builds directly on Linux; zero conflict with Windows targets)
+linux-gui:
+	cmake -S injciv6-linux-gui -B injciv6-linux-gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+	cmake --build injciv6-linux-gui/build
+	@ echo Linux GUI build done !
+
 $(subdir):
 	$(MAKE) -C $@
 
@@ -19,9 +25,14 @@ test: core
 $(cleandir):
 	$(MAKE) clean -C $(patsubst _clean_%, %, $@)
 
-.PHONY: all core test clean $(subdir)
+.PHONY: all core linux-gui test clean $(subdir)
 
 clean: $(cleandir)
+ifeq ($(OS),Windows_NT)
 	@ if exist bin\*.exe del /q bin\*.exe
 	@ if exist bin\*.dll del /q bin\*.dll
+else
+	rm -f bin/*.exe bin/*.dll bin/injciv6-linux-gui
+	rm -rf injciv6-linux-gui/build
+endif
 	@ echo Clean done !

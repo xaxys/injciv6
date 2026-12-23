@@ -20,4 +20,6 @@ tests/core_unit/out_*.txt
 tests/ipc/ipc_layout_c.json
 injciv6-log.txt
 injciv6-config.json
+injciv6-state.bin
+injciv6-linux-gui/build/
 dist/

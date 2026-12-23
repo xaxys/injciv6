@@ -40,6 +40,7 @@ extern "C" {
 #define ICV6_CONFIG_FILE      L"injciv6-config.json"
 #define ICV6_LEGACY_CONFIG    L"injciv6-config.txt"
 #define ICV6_LOG_FILE         L"injciv6-log.txt"
+#define ICV6_STATE_FILE       L"injciv6-state.bin"
 
 /* Virtual IP plan: 169.254.254.0/24, host = .1, clients = .2-.254 */
 #define ICV6_VIP_NET_B0 169
