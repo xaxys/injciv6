@@ -43,7 +43,7 @@ func (o *optionBoxes) widget() Widget {
 			CheckBox{
 				AssignTo:         &o.patch,
 				Text:             "引擎补丁",
-				ToolTipText:      "修复4人卡“正在检索创建人信息”与掉线卡死（特征码唯一匹配才生效）",
+				ToolTipText:      "修复4人卡“正在检索创建人信息”、掉线卡死与换房主/中继广播包头污染（特征码唯一匹配才生效）",
 				Checked:          s.EnableEnginePatch,
 				OnCheckedChanged: func() { o.changed() },
 			},
@@ -173,8 +173,15 @@ func netSummaryText(rep *netx.DiagReport) (Level, string, string) {
 			vlans = append(vlans, a.VLANName)
 		}
 	}
-	tip := fmt.Sprintf("IPv6联网: %v  IPv4联网: %v\r\n本地IPv6: %s\r\n虚拟网: %s",
-		rep.IPv6.OK, rep.IPv4.OK, strings.Join(rep.LocalV6, ", "), strings.Join(vlans, ", "))
+	v4Info := "无"
+	if rep.IPv4.Public != "" {
+		v4Info = rep.IPv4.Public
+		if rep.IPv4NAT {
+			v4Info += " (NAT后，需DMZ/映射)"
+		}
+	}
+	tip := fmt.Sprintf("IPv6联网: %v  IPv4联网: %v\r\n本地IPv6: %s\r\n出口IPv4: %s\r\n虚拟网: %s",
+		rep.IPv6.OK, rep.IPv4.OK, strings.Join(rep.LocalV6, ", "), v4Info, strings.Join(vlans, ", "))
 	switch {
 	case hasV6 && rep.IPv6.OK && len(vlans) > 0:
 		return LvOK, "IPv6 + 虚拟网", tip
@@ -184,8 +191,12 @@ func netSummaryText(rep *netx.DiagReport) (Level, string, string) {
 		return LvOK, "IPv6(待测) + 虚拟网", tip
 	case hasV6:
 		return LvWarn, "有 IPv6 (外网未通)", tip
+	case rep.IPv4.OK && rep.IPv4.Public != "" && !rep.IPv4NAT:
+		return LvOK, "公网 IPv4", tip
 	case len(vlans) > 0:
 		return LvOK, "虚拟网 (" + vlans[0] + ")", tip
+	case rep.IPv4.OK && rep.IPv4.Public != "":
+		return LvWarn, "IPv4 (NAT/需映射)", tip
 	case len(rep.LocalAddrs) > 0:
 		return LvWarn, "仅局域网 IPv4", tip
 	default:

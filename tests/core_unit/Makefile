@@ -2,8 +2,8 @@
 vpath %.cpp ../../src
 cxx = x86_64-w64-mingw32-g++
 cc = x86_64-w64-mingw32-gcc
-cxxflags = -O2 -std=gnu++17 -I ../../inc -Wall -Wextra -Werror -D_WIN32_WINNT=0x0601
-libs = -static -l ws2_32 -l iphlpapi -l advapi32
+cxxflags = -O2 -std=gnu++17 -I ../../inc -I ../../minhook/include -Wall -Wextra -Werror -D_WIN32_WINNT=0x0601
+libs = -static -L ../../minhook/lib -l MinHook64 -l ws2_32 -l iphlpapi -l advapi32
 objdir = ./obj/
 core_src = overlay_engine.cpp icv6_config.cpp icv6_log.cpp enginepatch.cpp
 core_obj = $(patsubst %.cpp, $(objdir)%.o, $(core_src))

@@ -43,7 +43,7 @@ using namespace icv6;
 #define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR, 12)
 #endif
 
-#define ICV6_DLL_VERSION ((0u << 16) | (4u << 8) | 0u)
+#define ICV6_DLL_VERSION ((0u << 16) | (4u << 8) | 1u)
 
 /* ======================= original function pointers ======================= */
 
@@ -791,8 +791,16 @@ static bool install_hooks() {
             resolve_originals();
             return false;
         }
+        st = MH_QueueEnableHook(target);
+        if (st != MH_OK) {
+            LOGE("hook: queue enable %s failed: %s", h.name, MH_StatusToString(st));
+            MH_Uninitialize();
+            g_mh_initialized = false;
+            resolve_originals();
+            return false;
+        }
     }
-    st = MH_EnableHook(MH_ALL_HOOKS);
+    st = MH_ApplyQueued();
     if (st != MH_OK) {
         LOGE("hook: enable failed: %s", MH_StatusToString(st));
         MH_Uninitialize();
@@ -1243,7 +1251,7 @@ DWORD WINAPI icv6_runtime_thread(LPVOID param) {
     log_open(g_log_path);
     if (ipc_open(pid)) log_set_sink(ipc_log_line);
     g_game_kind = detect_game_kind();
-    LOGI("injciv6 v0.4.0 (%s) loaded into pid %lu, game: %s", sizeof(void *) == 8 ? "x64" : "x86",
+    LOGI("injciv6 v0.4.1 (%s) loaded into pid %lu, game: %s", sizeof(void *) == 8 ? "x64" : "x86",
          (unsigned long)pid,
          g_game_kind == ICV6_GAME_DX12 ? "CivilizationVI_DX12" : (g_game_kind == ICV6_GAME_DX11 ? "CivilizationVI DX11"
                                                                                                 : "other process"));
@@ -1253,9 +1261,10 @@ DWORD WINAPI icv6_runtime_thread(LPVOID param) {
         CsGuard g(g_cfg_cs);
         g_ecfg.bcast_v4 = enumerate_broadcasts();
     }
-    reload_config(false);
-
+    /* Initialize MinHook & Winsock trampolines before reload_config() so Patch 3 can create its hook cleanly
+     * (Winsock detours stay pass-through until g_hooks_on = ok below). */
     bool ok = install_hooks();
+    reload_config(false);
     g_hooks_on = ok;
     if (ok) LOGI("hook: Winsock hooks active");
     else {
@@ -1301,9 +1310,10 @@ DWORD WINAPI icv6_runtime_thread(LPVOID param) {
         }
         for (int ch : chans) g_engine->close_channel(ch, now_ms());
     }
+    /* Revert byte patches and remove Patch 3 MinHook detour before MH_Uninitialize(). */
+    if (g_game_kind == ICV6_GAME_DX11 || g_game_kind == ICV6_GAME_DX12) g_patch_status = engine_patch_shutdown();
     remove_hooks();
     close_all_managed();
-    if (g_game_kind == ICV6_GAME_DX11 || g_game_kind == ICV6_GAME_DX12) g_patch_status = engine_patch_set(false);
     publish_ipc();
     LOGI("injciv6 unloaded cleanly");
     log_set_sink(NULL);
@@ -1348,6 +1358,7 @@ void icv6_request_reload() {
 bool icv6_runtime_running() { return g_running.load(); }
 
 void icv6_detach_fallback() {
+    engine_patch_disable_fast();
     if (g_mh_initialized) {
         g_hooks_on = false;
         MH_DisableHook(MH_ALL_HOOKS);

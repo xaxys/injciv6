@@ -55,13 +55,15 @@ const (
 
 // patch_status
 const (
-	PatchNetIntroApplied = 1 << 0
-	PatchEnetApplied     = 1 << 1
-	PatchNetIntroNoMatch = 1 << 2
-	PatchEnetNoMatch     = 1 << 3
-	PatchDisabled        = 1 << 4
-	PatchNotCiv6         = 1 << 5
-	PatchError           = 1 << 6
+	PatchNetIntroApplied   = 1 << 0
+	PatchEnetApplied       = 1 << 1
+	PatchNetIntroNoMatch   = 1 << 2
+	PatchEnetNoMatch       = 1 << 3
+	PatchDisabled          = 1 << 4
+	PatchNotCiv6           = 1 << 5
+	PatchError             = 1 << 6
+	PatchRelayBcastApplied = 1 << 7
+	PatchRelayBcastNoMatch = 1 << 8
 )
 
 // link_type

@@ -23,9 +23,10 @@ import (
 const shortTips = `联机注意事项：
 1. 双方游戏版本、DLC、模组须完全一致；重同步频繁时先关闭冷门模组与动画。
 2. IPv6 房主请放行 Windows 防火墙，并在光猫后台关闭/调低 IPv6 防火墙。
-3. Tailscale 不支持广播搜房，客机请直接填写房主的 100.x.x.x 地址。
-4. 多人网络不稳时可关闭「P2P 直连」改走全员房主中继；热点丢大包可开 MTU 1200。
-5. 卸载 DLL 前请先退回游戏主菜单。`
+3. 有公网 IPv4 的房主在路由器设 DMZ 或映射 UDP 62056、62900 后，可同时兼容无 IPv6 与有 IPv6 的朋友。
+4. Tailscale 不支持广播搜房，客机请直接填写房主的 100.x.x.x 地址。
+5. 多人网络不稳时可关闭「P2P 直连」改走全员房主中继；热点丢大包可开 MTU 1200。
+6. 卸载 DLL 前请先退回游戏主菜单。`
 
 // ToolsPage 紧凑工具页（3 Tab）
 type ToolsPage struct {
@@ -265,7 +266,11 @@ func (p *ToolsPage) OnNetwork(rep *netx.DiagReport) {
 		sb.WriteString("本地公网 IPv6: " + strings.Join(rep.LocalV6, ", ") + "\r\n")
 	}
 	if rep.IPv4.Public != "" {
-		sb.WriteString("公网 IPv4: " + rep.IPv4.Public + "\r\n")
+		if rep.IPv4NAT {
+			sb.WriteString("出口公网 IPv4: " + rep.IPv4.Public + " (NAT 后，有公网宽带可设 DMZ 或映射 UDP 62056/62900)\r\n")
+		} else {
+			sb.WriteString("公网 IPv4: " + rep.IPv4.Public + " (本机直连)\r\n")
+		}
 	}
 	if !p.app.FirewallOK() {
 		sb.WriteString("提示: 房主建议点击「放行防火墙」并检查光猫 IPv6 防火墙\r\n")

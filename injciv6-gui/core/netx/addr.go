@@ -215,7 +215,7 @@ func ClassifyIP(ap netip.Addr) (AddrKind, string, error) {
 	if b[0] == 0 || b[0] >= 240 || (b[0] == 255) {
 		return KindInvalid, "", errors.New("这是保留地址，不能用来联机")
 	}
-	return KindIPv4Public, "公网 IPv4（房主需有公网 IP 并做好端口映射）", nil
+	return KindIPv4Public, "公网 IPv4（房主需有公网宽带并在路由器设 DMZ 或映射 UDP 62056、62900）", nil
 }
 
 // IsVirtualLANIPv4 根据常见虚拟局域网软件的默认网段判断

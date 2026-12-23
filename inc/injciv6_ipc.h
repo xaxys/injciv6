@@ -94,13 +94,15 @@ enum ICV6GameKind {
 #define ICV6_FLAG_SEARCHING          (1u << 11) /* client discovery in progress (last 5 s) */
 
 /* patch_status */
-#define ICV6_PATCH_NETINTRO_APPLIED  (1u << 0)
-#define ICV6_PATCH_ENET_APPLIED      (1u << 1)
-#define ICV6_PATCH_NETINTRO_NOMATCH  (1u << 2)  /* signature not found / not unique: skipped */
-#define ICV6_PATCH_ENET_NOMATCH      (1u << 3)
-#define ICV6_PATCH_DISABLED          (1u << 4)  /* disabled by config */
-#define ICV6_PATCH_NOT_CIV6          (1u << 5)  /* host process is not Civilization VI */
-#define ICV6_PATCH_ERROR             (1u << 6)  /* VirtualProtect / verification failure */
+#define ICV6_PATCH_NETINTRO_APPLIED    (1u << 0)
+#define ICV6_PATCH_ENET_APPLIED        (1u << 1)
+#define ICV6_PATCH_NETINTRO_NOMATCH    (1u << 2)  /* signature not found / not unique: skipped */
+#define ICV6_PATCH_ENET_NOMATCH        (1u << 3)
+#define ICV6_PATCH_DISABLED            (1u << 4)  /* disabled by config */
+#define ICV6_PATCH_NOT_CIV6            (1u << 5)  /* host process is not Civilization VI */
+#define ICV6_PATCH_ERROR               (1u << 6)  /* VirtualProtect / MinHook / verification failure */
+#define ICV6_PATCH_RELAY_BCAST_APPLIED (1u << 7)  /* FNetRelayMgr::ResolveBroadcastTarget header reset hook */
+#define ICV6_PATCH_RELAY_BCAST_NOMATCH (1u << 8)
 
 /* peer link_type */
 enum ICV6LinkType {
