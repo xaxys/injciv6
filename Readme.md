@@ -164,6 +164,8 @@ make core
 
 生成 `bin/hookdll64.dll`、`bin/injector64.exe`、`bin/injciv6.exe` 与 `bin/civ6remove.exe`（若同时安装了 `i686-w64-mingw32-g++` 也会一并编译 32 位目标）。在 Wine / Proton 环境下运行时，`hookdll64.dll` 会自动将实时状态镜像到 `<游戏目录>/injciv6-state.bin`（也可通过环境变量 `INJCIV6_STATE_FILE` 指定路径），便于 Linux 侧外部工具读取。
 
+如需在 Linux（Steam Proton / Wine）下使用原生图形界面，可参考社区配套的 Qt6 GUI 项目：[amas127/injciv6-linux-gui](https://github.com/amas127/injciv6-linux-gui)。
+
 ## 原理简述
 
 ### 游戏发现
