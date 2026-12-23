@@ -5,7 +5,7 @@ PACKAGE_NAME := injciv6-gui
 GO         ?= go
 TARGET     := $(PACKAGE_NAME).exe
 BIN_DIR    := ../bin
-VERSION    := 0.4.0
+VERSION    := 0.4.1
 BUILD_TAGS := $(shell git describe --tags --always --dirty=-dev)
 BUILD_TIME := $(shell powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'")
 GIT_COMMIT := $(shell git rev-parse --short HEAD)
@@ -36,6 +36,7 @@ gen:
 build:
 	@echo Building $(PACKAGE_NAME) $(VERSION) ...
 	@$(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/$(TARGET) .
+	-@if exist "$(BIN_DIR)\$(TARGET)~" del /q "$(BIN_DIR)\$(TARGET)~" 2>nul
 
 test:
 	@$(GO) vet ./...

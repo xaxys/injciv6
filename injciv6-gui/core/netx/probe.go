@@ -406,7 +406,7 @@ func describeProbe(rep *ProbeReport) {
 		if is6 {
 			rep.Detail += "③ 房主光猫/路由器的 IPv6 防火墙拦截入站 → 登录光猫把「IPv6 防火墙/安全级别」调低或关闭；\r\n④ 房主地址填错或已变化（IPv6 地址可能每天变化）→ 让房主重新复制最新地址。"
 		} else {
-			rep.Detail += "③ 地址填错/不在同一个虚拟局域网 → 确认双方虚拟网都已连接；公网 IPv4 需房主路由器做 UDP 端口映射。"
+			rep.Detail += "③ 地址填错/不在同一个虚拟局域网 → 确认双方虚拟网都已连接；公网 IPv4 需房主拥有公网宽带并在路由器设 DMZ 或映射 UDP 62056、62900。"
 		}
 	case ProbeNoRoute:
 		rep.Level = 2

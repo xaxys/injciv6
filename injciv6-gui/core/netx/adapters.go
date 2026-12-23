@@ -27,6 +27,7 @@ type LocalAddr struct {
 	AdapterDesc string // 网卡描述
 	VLANName    string // 识别出的虚拟局域网软件名
 	Temporary   bool   // IPv6 临时地址
+	External    bool   // 通过公网出口检测到的地址（位于路由器 NAT/DMZ 之后，不在本机网卡上）
 	Recommended bool
 	Note        string
 }
@@ -50,6 +51,9 @@ func (l *LocalAddr) TypeLabel() string {
 	case KindIPv4LAN:
 		return "局域网 IPv4"
 	case KindIPv4Public:
+		if l.External {
+			return "公网 IPv4 (NAT)"
+		}
 		return "公网 IPv4"
 	}
 	return l.Kind.String()
@@ -195,8 +199,9 @@ func ListAdapters() ([]AdapterInfo, error) {
 }
 
 // ListLocalAddrs 枚举本机可用于联机的地址并分类、排序、标注推荐项。
-// preferredV6 为联网检测得到的出口 IPv6（可为空），若与本机地址一致则优先推荐。
-func ListLocalAddrs(preferredV6 string, ipv6Online bool) ([]LocalAddr, error) {
+// preferredV6 为联网检测得到的出口 IPv6（可为空），若与本机地址一致则优先推荐；
+// publicV4 为联网检测得到的出口公网 IPv4（可为空），若不在本机网卡上（路由器 DMZ/端口映射场景）则作为 External 项列出。
+func ListLocalAddrs(preferredV6 string, ipv6Online bool, publicV4 string) ([]LocalAddr, error) {
 	list, buf, err := getAdapters()
 	if err != nil {
 		return nil, err
@@ -259,37 +264,64 @@ func ListLocalAddrs(preferredV6 string, ipv6Online bool) ([]LocalAddr, error) {
 			out = append(out, la)
 		}
 	}
+	if publicV4 != "" {
+		if ap, err := netip.ParseAddr(strings.TrimSpace(publicV4)); err == nil {
+			ap = ap.Unmap().WithZone("")
+			if !seen[ap] {
+				if kind, _, cerr := ClassifyIP(ap); cerr == nil && kind == KindIPv4Public {
+					seen[ap] = true
+					out = append(out, LocalAddr{
+						Addr:     ap,
+						Kind:     KindIPv4Public,
+						External: true,
+						Adapter:  "公网出口 (NAT)",
+					})
+				}
+			}
+		}
+	}
 	rank := func(l *LocalAddr) int {
 		switch l.Kind {
 		case KindIPv6:
 			b := l.Addr.As16()
 			if b[0]&0xfe == 0xfc {
-				return 6 // ULA（虚拟网内）
+				return 7 // ULA（虚拟网内）
 			}
 			if l.Temporary {
-				return 1
+				return 2
 			}
-			if l.Addr.String() == preferredV6 {
+			if preferredV6 != "" && l.Addr.String() == preferredV6 {
 				return 0
 			}
-			return 0
+			return 1
 		case KindIPv4Public:
+			if l.External {
+				return 4 // 路由器 NAT/DMZ 出口公网 IPv4，紧随公网 IPv6 方便选择
+			}
 			return 3
 		case KindIPv4VLAN:
-			return 4
-		case KindIPv4LAN:
 			return 5
+		case KindIPv4LAN:
+			return 6
 		}
 		return 9
 	}
 	sort.SliceStable(out, func(i, j int) bool { return rank(&out[i]) < rank(&out[j]) })
 
-	// 推荐：有可上网的 IPv6 → 首个 IPv6；否则 → 首个虚拟局域网；否则 → 首个公网 IPv4；否则局域网
+	// 推荐：可上网的公网 IPv6 → 本机直连公网 IPv4 → 虚拟局域网 → 出口公网 IPv4 (需DMZ/映射) → 局域网 → 其它 IPv6
 	recIdx := -1
 	for i := range out {
 		if out[i].Kind == KindIPv6 && ipv6Online && out[i].Addr.As16()[0]&0xfe != 0xfc {
 			recIdx = i
 			break
+		}
+	}
+	if recIdx < 0 {
+		for i := range out {
+			if out[i].Kind == KindIPv4Public && !out[i].External {
+				recIdx = i
+				break
+			}
 		}
 	}
 	if recIdx < 0 {
@@ -324,7 +356,11 @@ func ListLocalAddrs(preferredV6 string, ipv6Online bool) ([]LocalAddr, error) {
 		case KindIPv4LAN:
 			out[i].Note = "仅同一路由器下的朋友可用"
 		case KindIPv4Public:
-			out[i].Note = "需路由器映射 UDP 62056、62900"
+			if out[i].External {
+				out[i].Note = "出口公网 IPv4（需公网宽带 + 路由器 DMZ 或映射 UDP 62056、62900，可点「测通」验证）"
+			} else {
+				out[i].Note = "本机直连公网 IPv4（放行防火墙即可，无 IPv6 的朋友也能直连）"
+			}
 		}
 	}
 	if recIdx >= 0 {

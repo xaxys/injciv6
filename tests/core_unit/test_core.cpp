@@ -192,12 +192,24 @@ static void test_aob() {
     size_t n = 0;
     const PatchDef *defs = engine_patch_defs(&n);
     CHECK_EQ(n, (size_t)2);
+    const HookPatchDef *relay = engine_relay_bcast_def();
+    CHECK(relay != nullptr);
+    AobPattern relay_pat;
+    CHECK(aob_parse(relay->pattern, relay_pat));
     struct GameFile {
         const wchar_t *path;
         uint64_t rva[2];
+        uint64_t relay_rva;
+        uint64_t patch_hdr_rva;
     } files[] = {
-        {L"D:\\Game\\Sid Meiers Civilization VI\\Base\\Binaries\\Win64Steam\\CivilizationVI_DX12.exe", {0x80FD10, 0xC74A11}},
-        {L"D:\\Game\\Sid Meiers Civilization VI\\Base\\Binaries\\Win64Steam\\CivilizationVI.exe", {0x80EC90, 0xC66551}},
+        {L"D:\\Game\\Sid Meiers Civilization VI\\Base\\Binaries\\Win64Steam\\CivilizationVI_DX12.exe",
+         {0x80FD10, 0xC74A11},
+         0x84F340,
+         0x7FCD10},
+        {L"D:\\Game\\Sid Meiers Civilization VI\\Base\\Binaries\\Win64Steam\\CivilizationVI.exe",
+         {0x80EC90, 0xC66551},
+         0x84CF70,
+         0x7FBC10},
     };
     for (auto &f : files) {
         if (GetFileAttributesW(f.path) == INVALID_FILE_ATTRIBUTES) {
@@ -214,6 +226,13 @@ static void test_aob() {
             CHECK_EQ(c, (size_t)1);
             CHECK_EQ(rva, f.rva[i]);
         }
+        uint64_t rva = 0, call_rva = 0;
+        size_t rc = aob_scan_pe_file_call_rva(f.path, relay_pat, relay->call_offset, &rva, &call_rva);
+        printf("  %ls: '%s' matches=%u rva=0x%llx patch_hdr=0x%llx\n", wcsrchr(f.path, L'\\') + 1, relay->name,
+               (unsigned)rc, (unsigned long long)rva, (unsigned long long)call_rva);
+        CHECK_EQ(rc, (size_t)1);
+        CHECK_EQ(rva, f.relay_rva);
+        CHECK_EQ(call_rva, f.patch_hdr_rva);
     }
     /* a non-Civ6 binary must not match */
     wchar_t self[MAX_PATH];
@@ -224,8 +243,97 @@ static void test_aob() {
         CHECK_EQ(aob_scan_pe_file(self, pat, NULL), (size_t)0);
         CHECK_EQ(aob_scan_pe_file(L"C:\\Windows\\System32\\kernel32.dll", pat, NULL), (size_t)0);
     }
+    CHECK_EQ(aob_scan_pe_file(self, relay_pat, NULL), (size_t)0);
+    CHECK_EQ(aob_scan_pe_file(L"C:\\Windows\\System32\\kernel32.dll", relay_pat, NULL), (size_t)0);
     CHECK(detect_game_kind() == ICV6_GAME_OTHER);
     CHECK((engine_patch_set(true) & ICV6_PATCH_NOT_CIV6) != 0); /* never patches other processes */
+}
+
+struct MockBcastStream {
+    int32_t fields[7]; /* fields[3] == m_iRelayedDestPlayerID */
+    int patch_calls;
+};
+
+struct MockRelayMgr {
+    int32_t host_id;
+    bool relayed[8];
+};
+
+static volatile int g_mock_barrier = 0;
+
+static __attribute__((noinline)) void mock_patch_message_header(void *stream, const void *f0, const void *f1,
+                                                                const void *f2, const int32_t *relayed_dest,
+                                                                const void *f4, const void *f5, const void *f6) {
+    g_mock_barrier++;
+    if (!stream || !relayed_dest) return;
+    if (f0 || f1 || f2 || f4 || f5 || f6) return;
+    MockBcastStream *s = (MockBcastStream *)stream;
+    s->fields[3] = *relayed_dest;
+    s->patch_calls++;
+}
+
+static __attribute__((noinline)) int32_t mock_resolve_broadcast_target(void *self, void *stream,
+                                                                       int32_t target_player_id) {
+    g_mock_barrier += target_player_id + 1;
+    MockRelayMgr *mgr = (MockRelayMgr *)self;
+    if (!mgr || target_player_id < 0 || target_player_id >= 8) return target_player_id;
+    if (mgr->relayed[target_player_id]) {
+        if (stream) mock_patch_message_header(stream, nullptr, nullptr, nullptr, &target_player_id, nullptr, nullptr,
+                                              nullptr);
+        return mgr->host_id;
+    }
+    /* Deliberate original Civ6 bug: direct branch returns target_player_id without resetting fields[3] to -1. */
+    return target_player_id;
+}
+
+static void test_relay_bcast_patch() {
+    printf("[relay_bcast_patch]\n");
+    MockRelayMgr mgr = {};
+    mgr.host_id = 1; /* Host migrated / swapped to playerID=1 (> 0) */
+    mgr.relayed[0] = true;
+    mgr.relayed[1] = false; /* Direct connection to Host (playerID=1) */
+    mgr.relayed[2] = true;
+    mgr.relayed[3] = false; /* Direct connection to peer 3 */
+
+    /* 1. Unpatched: reproduces shared-buffer header pollution on playerID=1 (Host). */
+    MockBcastStream s = {{-1, 0, 0, -1, 0, 0, 0}, 0};
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 0), 1);
+    CHECK_EQ(s.fields[3], 0);
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 1), 1);
+    CHECK_EQ(s.fields[3], 0); /* polluted! */
+
+    /* 2. Patched via MinHook detour: direct recipients always see m_iRelayedDestPlayerID == -1. */
+    CHECK(engine_relay_bcast_test_install((void *)&mock_resolve_broadcast_target, (void *)&mock_patch_message_header));
+    s = {{-1, 0, 0, -1, 0, 0, 0}, 0};
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 0), 1);
+    CHECK_EQ(s.fields[3], 0); /* relayed peer still gets its target ID */
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 1), 1);
+    CHECK_EQ(s.fields[3], -1); /* direct Host is clean! */
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 2), 1);
+    CHECK_EQ(s.fields[3], 2); /* next relayed peer gets 2 */
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 3), 3);
+    CHECK_EQ(s.fields[3], -1); /* next direct peer is clean! */
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, nullptr, 3), 3); /* null stream is safe */
+
+    /* 3. Hot disable restores original behavior; hot re-enable fixes it again. */
+    CHECK(engine_relay_bcast_test_set_active(false));
+    s = {{-1, 0, 0, -1, 0, 0, 0}, 0};
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 0), 1);
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 1), 1);
+    CHECK_EQ(s.fields[3], 0);
+
+    CHECK(engine_relay_bcast_test_set_active(true));
+    s = {{-1, 0, 0, -1, 0, 0, 0}, 0};
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 0), 1);
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 1), 1);
+    CHECK_EQ(s.fields[3], -1);
+
+    /* 4. Clean removal restores original code and uninitializes MinHook cleanly. */
+    engine_relay_bcast_test_remove();
+    s = {{-1, 0, 0, -1, 0, 0, 0}, 0};
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 0), 1);
+    CHECK_EQ(mock_resolve_broadcast_target(&mgr, &s, 1), 1);
+    CHECK_EQ(s.fields[3], 0);
 }
 
 /* ============================ simulation ============================ */
@@ -795,6 +903,7 @@ int main() {
     test_proto();
     test_config();
     test_aob();
+    test_relay_bcast_patch();
     test_star_relay_firewalled();
     test_p2p_upgrade_and_fallback();
     test_rejoin_leave_nat();

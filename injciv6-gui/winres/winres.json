@@ -6,7 +6,7 @@
         "dpi-awareness": "per monitor v2",
         "identity": {
           "name": "injciv6.gui",
-          "version": "0.4.0.0"
+          "version": "0.4.1.0"
         },
         "description": "文明6联机助手 injciv6",
         "minimum-os": "win7",
@@ -28,8 +28,8 @@
     "#2": {
       "0000": {
         "fixed": {
-          "file_version": "0.4.0.0",
-          "product_version": "0.4.0.0",
+          "file_version": "0.4.1.0",
+          "product_version": "0.4.1.0",
           "flags": ""
         },
         "info": {
@@ -37,14 +37,14 @@
             "Comments": "Civilization VI LAN-over-IP helper",
             "CompanyName": "",
             "FileDescription": "文明6联机助手 injciv6",
-            "FileVersion": "0.4.0.0",
+            "FileVersion": "0.4.1.0",
             "InternalName": "injciv6-gui",
             "LegalCopyright": "© xaxys",
             "LegalTrademarks": "",
             "OriginalFilename": "injciv6-gui.exe",
             "PrivateBuild": "",
             "ProductName": "injciv6",
-            "ProductVersion": "0.4.0.0",
+            "ProductVersion": "0.4.1.0",
             "SpecialBuild": ""
           }
         }

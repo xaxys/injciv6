@@ -35,6 +35,69 @@ type DiagReport struct {
 
 var traceIPRe = regexp.MustCompile(`ip=([0-9a-fA-F:.]+)`)
 
+// extractEchoIP 从各种 IP 回显服务响应中提取指定地址族的公网 IP，自动过滤私网/环回/错误地址族。
+func extractEchoIP(body string, wantV6 bool) (netip.Addr, bool) {
+	accept := func(raw string) (netip.Addr, bool) {
+		ap, err := netip.ParseAddr(strings.TrimSpace(raw))
+		if err != nil {
+			return netip.Addr{}, false
+		}
+		if ap.Is4In6() {
+			ap = ap.Unmap()
+		}
+		ap = ap.WithZone("")
+		if wantV6 {
+			if !ap.Is6() {
+				return netip.Addr{}, false
+			}
+			b := ap.As16()
+			if b[0]&0xfe == 0xfc || (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0) {
+				return netip.Addr{}, false // 排除 ULA / Teredo
+			}
+			kind, _, cerr := ClassifyIP(ap)
+			return ap, cerr == nil && kind == KindIPv6
+		}
+		if !ap.Is4() {
+			return netip.Addr{}, false
+		}
+		kind, _, cerr := ClassifyIP(ap)
+		return ap, cerr == nil && kind == KindIPv4Public
+	}
+
+	text := strings.TrimSpace(body)
+	if text == "" {
+		return netip.Addr{}, false
+	}
+	if m := traceIPRe.FindStringSubmatch(text); m != nil {
+		if ap, ok := accept(m[1]); ok {
+			return ap, true
+		}
+	}
+	if ap, ok := accept(text); ok {
+		return ap, true
+	}
+	if wantV6 {
+		for _, tok := range v6TokenRe.FindAllString(text, -1) {
+			if strings.HasPrefix(tok, ":") && !strings.HasPrefix(tok, "::") {
+				tok = tok[1:]
+			}
+			if strings.HasSuffix(tok, ":") && !strings.HasSuffix(tok, "::") {
+				tok = tok[:len(tok)-1]
+			}
+			if ap, ok := accept(tok); ok {
+				return ap, true
+			}
+		}
+	} else {
+		for _, m := range v4PortRe.FindAllStringSubmatch(text, -1) {
+			if ap, ok := accept(m[1]); ok {
+				return ap, true
+			}
+		}
+	}
+	return netip.Addr{}, false
+}
+
 func fetchIP(ctx context.Context, network, url string) (string, error) {
 	dialer := &net.Dialer{Timeout: 3 * time.Second}
 	tr := &http.Transport{
@@ -59,25 +122,18 @@ func fetchIP(ctx context.Context, network, url string) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", errNotFamily
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if err != nil {
 		return "", err
 	}
-	text := strings.TrimSpace(string(body))
-	if m := traceIPRe.FindStringSubmatch(text); m != nil {
-		text = m[1]
-	}
-	ap, err := netip.ParseAddr(text)
-	if err != nil {
-		return "", err
-	}
-	if network == "tcp6" && !ap.Is6() {
+	ap, ok := extractEchoIP(string(body), network == "tcp6")
+	if !ok {
 		return "", errNotFamily
 	}
-	if network == "tcp4" && !ap.Unmap().Is4() {
-		return "", errNotFamily
-	}
-	return ap.Unmap().String(), nil
+	return ap.String(), nil
 }
 
 type simpleErr string
@@ -126,16 +182,29 @@ func CheckOnline(ctx context.Context, v6 bool, timeout time.Duration) OnlineResu
 	}
 	ipCh := make(chan string, 1)
 	go func() {
+		ipCtx, ipCancel := context.WithCancel(ctx)
+		defer ipCancel()
 		var srcs []string
 		if v6 {
-			srcs = []string{"https://[2606:4700:4700::1111]/cdn-cgi/trace", "https://6.ipw.cn"}
+			srcs = []string{
+				"https://ifconfig.me/ip",
+				"https://ipv6.icanhazip.com",
+				"https://v6.ident.me",
+				"https://[2606:4700:4700::1111]/cdn-cgi/trace",
+			}
 		} else {
-			srcs = []string{"https://1.1.1.1/cdn-cgi/trace", "https://4.ipw.cn"}
+			srcs = []string{
+				"https://ip.3322.net",
+				"https://ddns.oray.com/checkip",
+				"https://ifconfig.me/ip",
+				"https://v4.ident.me",
+				"https://ipv4.icanhazip.com",
+			}
 		}
 		res := make(chan string, len(srcs))
 		for _, u := range srcs {
 			go func(u string) {
-				ip, err := fetchIP(ctx, network, u)
+				ip, err := fetchIP(ipCtx, network, u)
 				if err != nil {
 					ip = ""
 				}
@@ -216,7 +285,7 @@ func RunDiagnosis(ctx context.Context, timeout time.Duration) *DiagReport {
 	rep.Adapters, _ = ListAdapters()
 	wg.Wait()
 
-	rep.LocalAddrs, _ = ListLocalAddrs(rep.IPv6.Public, rep.IPv6.OK)
+	rep.LocalAddrs, _ = ListLocalAddrs(rep.IPv6.Public, rep.IPv6.OK, rep.IPv4.Public)
 	for _, l := range rep.LocalAddrs {
 		if l.Kind == KindIPv6 && l.Addr.As16()[0]&0xfe != 0xfc {
 			rep.LocalV6 = append(rep.LocalV6, l.Addr.String())

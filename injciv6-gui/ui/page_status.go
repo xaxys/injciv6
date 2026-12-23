@@ -210,16 +210,27 @@ func (p *StatusPage) Root() *walk.Composite { return p.root }
 // OnShow 显示时
 func (p *StatusPage) OnShow() { p.app.Kick() }
 
-func patchShort(s *ipc.Snapshot) (Level, string) {
+func patchShort(s *ipc.Snapshot) (Level, string, string) {
 	ps := s.PatchStatus
 	switch {
 	case ps&ipc.PatchDisabled != 0:
-		return LvUnknown, "关闭"
+		return LvUnknown, "关闭", "引擎防御补丁已在配置中关闭"
 	case ps&ipc.PatchNotCiv6 != 0:
-		return LvUnknown, "跳过"
-	case ps&ipc.PatchError != 0:
-		return LvBad, "失败"
+		return LvUnknown, "跳过", "当前目标进程不是文明6，引擎补丁自动跳过"
 	}
+	item := func(applied, nomatch uint32) string {
+		if ps&applied != 0 {
+			return "已生效"
+		}
+		if ps&nomatch != 0 {
+			return "未匹配"
+		}
+		return "异常"
+	}
+	tip := fmt.Sprintf("1. 检索卡死修复 (NetIntroduction): %s\r\n2. 掉线卡死修复 (ENet超时): %s\r\n3. 广播包头污染修复 (ResolveBroadcastTarget): %s",
+		item(ipc.PatchNetIntroApplied, ipc.PatchNetIntroNoMatch),
+		item(ipc.PatchEnetApplied, ipc.PatchEnetNoMatch),
+		item(ipc.PatchRelayBcastApplied, ipc.PatchRelayBcastNoMatch))
 	ok := 0
 	if ps&ipc.PatchNetIntroApplied != 0 {
 		ok++
@@ -227,13 +238,22 @@ func patchShort(s *ipc.Snapshot) (Level, string) {
 	if ps&ipc.PatchEnetApplied != 0 {
 		ok++
 	}
-	if ok == 2 {
-		return LvOK, "2/2 生效"
+	if ps&ipc.PatchRelayBcastApplied != 0 {
+		ok++
 	}
-	if ok == 1 {
-		return LvWarn, "1/2 生效"
+	if ps&ipc.PatchError != 0 {
+		if ok > 0 {
+			return LvWarn, fmt.Sprintf("%d/3 (异常)", ok), tip
+		}
+		return LvBad, "失败", tip
 	}
-	return LvUnknown, "未匹配"
+	if ok == 3 {
+		return LvOK, "3/3 生效", tip
+	}
+	if ok > 0 {
+		return LvWarn, fmt.Sprintf("%d/3 生效", ok), tip
+	}
+	return LvUnknown, "未匹配", tip
 }
 
 func modeShort(m int) string {
@@ -256,6 +276,7 @@ func (p *StatusPage) OnState(st *GameState) {
 	if snap == nil {
 		for _, f := range []*StatusField{&p.fRole, &p.fLocalVIP, &p.fHostVIP, &p.fPatch, &p.fMode, &p.fTraffic, &p.fRelay, &p.fErr} {
 			f.Set(LvUnknown, "—")
+			f.SetTip("")
 		}
 		msg := "游戏未运行"
 		if st.Running() {
@@ -278,8 +299,9 @@ func (p *StatusPage) OnState(st *GameState) {
 	}
 	p.fLocalVIP.Set(LvUnknown, vipOr(snap.LocalVIP, "—"))
 	p.fHostVIP.Set(LvUnknown, vipOr(snap.HostVIP, "—"))
-	plv, ptxt := patchShort(snap)
+	plv, ptxt, ptip := patchShort(snap)
 	p.fPatch.Set(plv, ptxt)
+	p.fPatch.SetTip(ptip)
 
 	mode := modeShort(snap.Mode)
 	if snap.Has(ipc.FlagP2PEnabled) {

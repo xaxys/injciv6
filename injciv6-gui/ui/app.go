@@ -21,7 +21,7 @@ import (
 
 // 编译期注入的版本信息
 var (
-	Version   = "0.4.0"
+	Version   = "0.4.1"
 	BuildTags = "dev"
 	BuildTime = "unknown"
 	GitCommit = "unknown"

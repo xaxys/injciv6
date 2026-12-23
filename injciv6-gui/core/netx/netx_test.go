@@ -2,6 +2,7 @@ package netx
 
 import (
 	"context"
+	"net"
 	"net/netip"
 	"strings"
 	"testing"
@@ -95,6 +96,15 @@ func TestProbeWire(t *testing.T) {
 }
 
 func TestProbeLoopback(t *testing.T) {
+	// 若本机正在运行文明6联机房间，62056/62900 已被占用，跳过环回端口测试以免误报
+	for _, addr := range []string{"0.0.0.0:62056", "0.0.0.0:62900"} {
+		ua, _ := net.ResolveUDPAddr("udp4", addr)
+		c, err := net.ListenUDP("udp4", ua)
+		if err != nil {
+			t.Skipf("port %s busy (game running?): %v", addr, err)
+		}
+		c.Close()
+	}
 	// 无人监听 → 10054（ConnReset）
 	in, _ := ParseHostInput("8.8.8.8")
 	in.Host = "127.0.0.1"
@@ -106,8 +116,11 @@ func TestProbeLoopback(t *testing.T) {
 
 	var r Responder
 	l, f, err := r.Start()
-	if err != nil {
-		t.Skipf("ports busy: %v %v", err, f)
+	if err != nil || len(f) > 0 {
+		if err == nil {
+			r.Stop()
+		}
+		t.Skipf("ports busy: err=%v failed=%v", err, f)
 	}
 	defer r.Stop()
 	t.Logf("listening %v failed %v", l, f)
@@ -124,13 +137,71 @@ func TestProbeLoopback(t *testing.T) {
 	t.Logf("v6 ok: %s", rep.Title)
 }
 
+func TestExtractEchoIP(t *testing.T) {
+	v4Cases := []struct {
+		body string
+		want string
+		ok   bool
+	}{
+		{"39.182.12.254\n", "39.182.12.254", true},
+		{"<html><body>Current IP Address: 114.242.10.5</body></html>", "114.242.10.5", true},
+		{"fl=123\nip=1.2.3.4\nts=1\n", "1.2.3.4", true},
+		{"当前 IP：39.182.12.254  来自于：中国 浙江", "39.182.12.254", true},
+		{"192.168.1.1", "", false},  // 私网必须过滤
+		{"127.0.0.1", "", false},    // 环回必须过滤
+		{"100.64.0.1", "", false},   // CGNAT 必须过滤
+		{"2409:8a28::1", "", false}, // 地址族不符
+	}
+	for _, c := range v4Cases {
+		got, ok := extractEchoIP(c.body, false)
+		if ok != c.ok || (ok && got.String() != c.want) {
+			t.Errorf("v4 %q: got (%v, %v), want (%q, %v)", c.body, got, ok, c.want, c.ok)
+		}
+	}
+	v6Cases := []struct {
+		body string
+		want string
+		ok   bool
+	}{
+		{"2409:8a28:ee9:64f1::441\n", "2409:8a28:ee9:64f1::441", true},
+		{"fl=1\nip=240e:3a1::1\n", "240e:3a1::1", true},
+		{"当前 IP：2409:8a28::1  来自于：中国", "2409:8a28::1", true},
+		{"fd7a:115c::1", "", false}, // ULA 必须过滤
+		{"fe80::1", "", false},      // 链路本地必须过滤
+		{"39.182.12.254", "", false},
+	}
+	for _, c := range v6Cases {
+		got, ok := extractEchoIP(c.body, true)
+		if ok != c.ok || (ok && got.String() != c.want) {
+			t.Errorf("v6 %q: got (%v, %v), want (%q, %v)", c.body, got, ok, c.want, c.ok)
+		}
+	}
+}
+
 func TestLocalAddrs(t *testing.T) {
-	l, err := ListLocalAddrs("", true)
+	l, err := ListLocalAddrs("", true, "114.242.10.5")
 	if err != nil {
 		t.Fatal(err)
 	}
+	foundExt := false
 	for _, a := range l {
-		t.Logf("%-28s %-40s rec=%v %s | %s", a.TypeLabel(), a.Addr, a.Recommended, a.Adapter, a.Note)
+		t.Logf("%-28s %-40s rec=%v ext=%v %s | %s", a.TypeLabel(), a.Addr, a.Recommended, a.External, a.Adapter, a.Note)
+		if a.Addr.String() == "114.242.10.5" && a.Kind == KindIPv4Public && a.External {
+			foundExt = true
+		}
+	}
+	if !foundExt {
+		t.Fatalf("expected external public IPv4 114.242.10.5 to be listed")
+	}
+	// 私网地址不应被注入为公网出口项
+	l2, err := ListLocalAddrs("", false, "192.168.1.99")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range l2 {
+		if a.External {
+			t.Fatalf("unexpected external private address: %+v", a)
+		}
 	}
 }
 
@@ -141,5 +212,8 @@ func TestDiagnosisFast(t *testing.T) {
 	t.Logf("v6=%+v v4=%+v dns6=%v nat=%v elapsed=%v", rep.IPv6, rep.IPv4, rep.DNSv6, rep.IPv4NAT, el)
 	if el > 4*time.Second {
 		t.Errorf("diagnosis too slow: %v", el)
+	}
+	for _, a := range rep.LocalAddrs {
+		t.Logf("  addr: %-22s %-40s rec=%v ext=%v", a.TypeLabel(), a.Addr, a.Recommended, a.External)
 	}
 }

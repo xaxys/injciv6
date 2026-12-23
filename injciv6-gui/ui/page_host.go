@@ -61,9 +61,12 @@ func formatAddrChoice(a *netx.LocalAddr) string {
 			tag = a.VLANName
 		}
 	case netx.KindIPv4Public:
-		if a.Recommended {
+		switch {
+		case a.External:
+			tag = "公网IPv4·需映射"
+		case a.Recommended:
 			tag = "推荐 公网IPv4"
-		} else {
+		default:
 			tag = "公网IPv4"
 		}
 	default:
@@ -83,16 +86,17 @@ func newHostPage(app *App) (*HostPage, Widget, func()) {
 		AssignTo: &p.root,
 		Layout:   VBox{MarginsZero: true, Spacing: 6, Alignment: AlignHNearVNear},
 		Children: []Widget{
-			Label{Text: "本机地址:", Font: fontNormal()},
+			Label{Text: "本机地址（仅分享使用，做房主无需指定 IP）:", Font: fontNormal()},
 			Composite{
 				Layout: HBox{MarginsZero: true, Spacing: 6},
 				Children: []Widget{
 					ComboBox{
-						AssignTo:      &p.addrCombo,
-						Font:          fontNormal(),
-						StretchFactor: 1,
-						MinSize:       Size{Width: 220},
-						Model:         []string{"检测中…"},
+						AssignTo:              &p.addrCombo,
+						Font:                  fontNormal(),
+						StretchFactor:         1,
+						MinSize:               Size{Width: 220},
+						Model:                 []string{"检测中…"},
+						OnCurrentIndexChanged: p.updateAddrTip,
 					},
 					PushButton{Text: "复制", MinSize: Size{Width: 48}, MaxSize: Size{Width: 56}, OnClicked: p.copyAddr},
 					PushButton{Text: "分享码", MinSize: Size{Width: 56}, MaxSize: Size{Width: 64}, OnClicked: p.copyCode, ToolTipText: "复制短分享码（客机直接粘贴即可）"},
@@ -174,6 +178,17 @@ func (p *HostPage) selected() *netx.LocalAddr {
 	return &p.addrs[i]
 }
 
+func (p *HostPage) updateAddrTip() {
+	if p.addrCombo == nil {
+		return
+	}
+	if a := p.selected(); a != nil {
+		p.addrCombo.SetToolTipText(a.Note)
+	} else {
+		p.addrCombo.SetToolTipText("")
+	}
+}
+
 func (p *HostPage) copyAddr() {
 	a := p.selected()
 	if a == nil {
@@ -182,6 +197,10 @@ func (p *HostPage) copyAddr() {
 	}
 	if err := CopyText(a.Addr.String()); err != nil {
 		p.info.Error("复制失败: " + err.Error())
+		return
+	}
+	if a.Kind == netx.KindIPv4Public && a.External {
+		p.info.OK("已复制公网 IPv4: " + a.Addr.String() + "（需 DMZ 或映射 UDP 62056/62900）")
 		return
 	}
 	p.info.OK("已复制地址: " + a.Addr.String())
@@ -200,6 +219,10 @@ func (p *HostPage) copyCode() {
 	}
 	if err := CopyText(code); err != nil {
 		p.info.Error("复制失败: " + err.Error())
+		return
+	}
+	if a.Kind == netx.KindIPv4Public && a.External {
+		p.info.OK("已复制分享码: " + code + "（公网 IPv4 需 DMZ 或映射 UDP 62056/62900）")
 		return
 	}
 	p.info.OK("已复制分享码: " + code)
@@ -243,6 +266,7 @@ func (p *HostPage) OnNetwork(rep *netx.DiagReport) {
 	}
 	_ = p.addrCombo.SetModel(items)
 	_ = p.addrCombo.SetCurrentIndex(sel)
+	p.updateAddrTip()
 
 	lv, txt, tip := netSummaryText(rep)
 	p.netField.Set(lv, txt)
