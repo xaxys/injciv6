@@ -1111,6 +1111,7 @@ static void publish_ipc() {
         }
         s->peer_count = n;
     });
+    ipc_flush_file();
 }
 
 /* ======================= threads ======================= */

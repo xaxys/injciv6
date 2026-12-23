@@ -20,6 +20,10 @@ template <typename F> void ipc_write(F fn);
 ICV6State *ipc_begin_write();
 void ipc_end_write();
 
+/* Mirrors current shared-memory state to the optional Wine/Proton state file.
+ * No-op on native Windows unless INJCIV6_STATE_FILE is set. */
+void ipc_flush_file();
+
 /* Log sink: appends a line to the ring buffer */
 void ipc_log_line(const char *line);
 
