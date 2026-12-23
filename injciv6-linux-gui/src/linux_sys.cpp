@@ -338,8 +338,9 @@ bool runProtonInjector(const Civ6Process &proc, const QString &dllDirOverride, b
     QString dll = locateBinAsset("hookdll64.dll", dllDirOverride);
     if (injector.isEmpty() || dll.isEmpty()) {
         if (errOut) {
-            *errOut = "Missing hookdll64.dll or injector64.exe. Build them with `sudo dnf install mingw64-gcc-c++ && make core` "
-                      "or copy the Windows v0.4.0 binaries into `bin/` (or set DLL Directory in Tools -> Settings).";
+            *errOut = "Missing hookdll64.dll or injector64.exe. Install the x86_64 MinGW-w64 cross-compiler "
+                      "(x86_64-w64-mingw32-g++) and run `make core`, or copy the Windows v0.4.0 binaries into `bin/` "
+                      "(see injciv6-linux-gui/README.md).";
         }
         return false;
     }

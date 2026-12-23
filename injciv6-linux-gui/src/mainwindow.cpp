@@ -677,11 +677,11 @@ QWidget *MainWindow::buildToolsPage() {
     tips->setReadOnly(true);
     tips->setPlainText(T(
         "Linux / Steam Proton Notes:\n"
-        "1. Run the Windows version of Civ6 via Steam Play (Proton) so multiplayer matches Windows peers and engine patches apply.\n"
-        "2. Build Windows binaries on Linux with: sudo dnf install mingw64-gcc-c++ && make core (produces bin/hookdll64.dll and bin/injector64.exe).\n"
-        "3. Config changes (injciv6-config.json) hot-reload automatically inside hookdll64.dll within 500 ms -- no restart needed.\n"
-        "4. Live peer telemetry & topology use <game_dir>/injciv6-state.bin (automatically enabled by our Wine/Proton bridge in hookdll64.dll).\n"
-        "5. For IPv6 hosting, allow UDP 62056 & 62900-62999 in firewalld AND check your router's inbound IPv6 firewall."));
+        "1. Run the Windows version of Civ6 via Steam Play (Proton / Proton-GE) so multiplayer matches Windows peers and engine patches apply.\n"
+        "2. Build Windows binaries on Linux by installing x86_64 MinGW-w64 (x86_64-w64-mingw32-g++) via your distro's package manager and running `make core`.\n"
+        "3. Inject while on the Civ6 Main Menu BEFORE clicking Multiplayer -> Local Network -> Create Game (so hookdll64.dll catches bind() for IPv6).\n"
+        "4. Config changes (injciv6-config.json) hot-reload automatically within 500 ms; live peer/topology telemetry uses <game_dir>/injciv6-state.bin.\n"
+        "5. For IPv6 hosting, allow UDP 62056 & 62900-62999 in your Linux firewall (firewalld/ufw/nftables) AND check your router's inbound IPv6 firewall."));
     setLay->addWidget(tips, 1);
     toolsTabs_->addTab(setTab, T("Settings & Proton"));
 
@@ -1620,7 +1620,7 @@ void MainWindow::refreshAssetBadges() {
     } else {
         setStatusBadge(assetStatusLbl_, LvWarn,
                        T("Missing Windows backend binaries (%1%2).\n"
-                         "Build with `sudo dnf install mingw64-gcc-c++ && make core` or place v0.4.0 binaries in `bin/`.")
+                         "Install x86_64 MinGW-w64 (x86_64-w64-mingw32-g++) and run `make core`, or place v0.4.0 binaries in `bin/`.")
                            .arg(dll.isEmpty() ? "hookdll64.dll " : "", inj.isEmpty() ? "injector64.exe" : ""));
     }
 }

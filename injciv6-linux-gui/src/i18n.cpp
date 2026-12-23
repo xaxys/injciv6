@@ -283,21 +283,21 @@ private:
             {"Windows backend ready:\n  hookdll64.dll -> %1\n  injector64.exe -> %2",
              "Windows 后端就绪:\n  hookdll64.dll -> %1\n  injector64.exe -> %2"},
             {"Missing Windows backend binaries (%1%2).\n"
-             "Build with `sudo dnf install mingw64-gcc-c++ && make core` or place v0.4.0 binaries in `bin/`.",
+             "Install x86_64 MinGW-w64 (x86_64-w64-mingw32-g++) and run `make core`, or place v0.4.0 binaries in `bin/`.",
              "缺少 Windows 后端文件（%1%2）。\n"
-             "请执行 `sudo dnf install mingw64-gcc-c++ && make core` 编译，或将 v0.4.0 文件放入 `bin/` 目录。"},
+             "请通过发行版包管理器安装 x86_64 MinGW-w64（x86_64-w64-mingw32-g++）并执行 `make core`，或将 v0.4.0 文件放入 `bin/` 目录。"},
             {"Linux / Steam Proton Notes:\n"
-             "1. Run the Windows version of Civ6 via Steam Play (Proton) so multiplayer matches Windows peers and engine patches apply.\n"
-             "2. Build Windows binaries on Linux with: sudo dnf install mingw64-gcc-c++ && make core (produces bin/hookdll64.dll and bin/injector64.exe).\n"
-             "3. Config changes (injciv6-config.json) hot-reload automatically inside hookdll64.dll within 500 ms -- no restart needed.\n"
-             "4. Live peer telemetry & topology use <game_dir>/injciv6-state.bin (automatically enabled by our Wine/Proton bridge in hookdll64.dll).\n"
-             "5. For IPv6 hosting, allow UDP 62056 & 62900-62999 in firewalld AND check your router's inbound IPv6 firewall.",
+             "1. Run the Windows version of Civ6 via Steam Play (Proton / Proton-GE) so multiplayer matches Windows peers and engine patches apply.\n"
+             "2. Build Windows binaries on Linux by installing x86_64 MinGW-w64 (x86_64-w64-mingw32-g++) via your distro's package manager and running `make core`.\n"
+             "3. Inject while on the Civ6 Main Menu BEFORE clicking Multiplayer -> Local Network -> Create Game (so hookdll64.dll catches bind() for IPv6).\n"
+             "4. Config changes (injciv6-config.json) hot-reload automatically within 500 ms; live peer/topology telemetry uses <game_dir>/injciv6-state.bin.\n"
+             "5. For IPv6 hosting, allow UDP 62056 & 62900-62999 in your Linux firewall (firewalld/ufw/nftables) AND check your router's inbound IPv6 firewall.",
              "Linux / Steam Proton 使用说明：\n"
              "1. 请使用 Steam Play (Proton / Proton-GE) 运行 Windows 版文明6，以兼容 Windows 联机玩家并启用引擎补丁。\n"
-             "2. 在 Linux 下编译 Windows 后端：sudo dnf install mingw64-gcc-c++ && make core（生成 bin/hookdll64.dll 和 bin/injector64.exe）。\n"
-             "3. 修改配置（injciv6-config.json）会在 500 ms 内自动热重载，换房无需重启游戏。\n"
-             "4. 实时玩家表与拓扑图通过 <游戏目录>/injciv6-state.bin 读取（Wine/Proton 下自动启用）。\n"
-             "5. IPv6 房主请放行 Linux 防火墙 UDP 62056 与 62900-62999，并在光猫/路由器放通入站 IPv6。"},
+             "2. 通过发行版包管理器安装 x86_64 MinGW-w64（x86_64-w64-mingw32-g++）后运行 `make core`，即可在 Linux 下编译 bin/hookdll64.dll 和 bin/injector64.exe。\n"
+             "3. 房主请在游戏主菜单先点击注入，再进入「多人游戏 → 局域网 → 创建游戏」（确保 hookdll64.dll 捕获建房 bind() 以开启 IPv6 监听）。\n"
+             "4. 修改 injciv6-config.json 会在 500 ms 内自动热重载；实时玩家表与拓扑图通过 <游戏目录>/injciv6-state.bin 读取。\n"
+             "5. IPv6 房主请放行 Linux 防火墙（firewalld/ufw/nftables）的 UDP 62056 与 62900-62999，并在光猫/路由器放通入站 IPv6。"},
 
             // About page
             {"injciv6 — Native Linux Qt6 Frontend (v0.4.0)", "injciv6 — Linux 原生 Qt6 助手 (v0.4.0)"},

@@ -129,6 +129,7 @@
 - injector存放注入程序的代码和Makefile
 - injciv6存放注入程序的代码和Makefile
 - injciv6-gui存放图形界面程序的代码和Makefile
+- injciv6-linux-gui存放Linux原生Qt6图形界面程序
 
 ## 编译方法
 
@@ -151,6 +152,21 @@
 ---
 
 要编译 injciv6-gui，需要安装 Go 语言环境，然后按原样使用 `make` 即可
+
+---
+
+### Linux
+
+支持在 Linux 上通过 Proton 运行 Windows 版文明6：
+
+1. 使用所在发行版的包管理器安装 `cmake`、`g++`、Qt6 开发包（用于原生 GUI）以及 x86_64 MinGW-w64 交叉编译器（用于交叉编译 `hookdll64.dll` 和 `injector64.exe`）。
+2. 在仓库根目录执行：
+   ```bash
+   make linux-gui   # 编译原生 Linux GUI -> bin/injciv6-linux-gui
+   make core        # 交叉编译 hookdll64.dll 与 injector64.exe -> bin/
+   ```
+
+各发行版（Debian/Ubuntu、Fedora、Arch、openSUSE、Void、NixOS）详细依赖、防火墙与 Proton 使用说明见 [injciv6-linux-gui/README.md](injciv6-linux-gui/README.md)。
 
 ## 原理简述
 
