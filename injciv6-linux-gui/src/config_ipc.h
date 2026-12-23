@@ -46,6 +46,7 @@ struct AppSettings {
     QStringList recentHosts;
     QString gameDirOverride;
     QString dllDirOverride;
+    QString language = "auto";   // "auto" | "en" | "zh_CN"
 };
 
 struct PeerSnapshot {

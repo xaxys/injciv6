@@ -1,4 +1,5 @@
 #include "config_ipc.h"
+#include "i18n.h"
 #include "linux_sys.h"
 #include "net_utils.h"
 
@@ -239,8 +240,28 @@ static void testProbeLoopback() {
     std::cout << "[PASS] testProbeLoopback (RTT=" << rep.bestRttMs << "ms, obs=" << rep.bestObsAddr.toStdString() << ")\n";
 }
 
+static void testI18n() {
+    CHECK(installAppLanguage("en") == "en");
+    CHECK(activeAppLanguage() == "en");
+    CHECK(trText("Host") == "Host");
+    CHECK(trText("P2P Direct") == "P2P Direct");
+
+    CHECK(installAppLanguage("zh_CN") == "zh_CN");
+    CHECK(activeAppLanguage() == "zh_CN");
+    CHECK(trText("Host") == QString::fromUtf8("服务器"));
+    CHECK(trText("Client") == QString::fromUtf8("客户端"));
+    CHECK(trText("P2P Direct") == QString::fromUtf8("P2P 直连"));
+    CHECK(addrKindName(AddrKind::IPv6) == QString::fromUtf8("公网 IPv6"));
+
+    // Reset back to English for deterministic subsequent tests
+    CHECK(installAppLanguage("en") == "en");
+    CHECK(trText("Host") == "Host");
+    std::cout << "[PASS] testI18n\n";
+}
+
 int main(int argc, char *argv[]) {
     QCoreApplication app(argc, argv);
+    testI18n();
     testShareCodes();
     testHostInputParsing();
     testConfigRoundtrip();

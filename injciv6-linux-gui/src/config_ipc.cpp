@@ -276,6 +276,7 @@ AppSettings loadAppSettings() {
     s.logLevel = o.value("log_level").toString("info");
     s.gameDirOverride = o.value("game_dir_override").toString();
     s.dllDirOverride = o.value("dll_dir_override").toString();
+    s.language = o.value("language").toString("auto");
     for (const auto &v : o.value("custom_processes").toArray()) {
         QString p = v.toString().trimmed();
         if (!p.isEmpty()) s.customProcesses.push_back(p);
@@ -302,6 +303,7 @@ bool saveAppSettings(const AppSettings &s) {
     o.insert("log_level", s.logLevel);
     o.insert("game_dir_override", s.gameDirOverride);
     o.insert("dll_dir_override", s.dllDirOverride);
+    o.insert("language", s.language);
 
     QJsonArray procs;
     for (const auto &x : s.customProcesses) procs.push_back(x);

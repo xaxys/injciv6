@@ -9,6 +9,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
 
@@ -27,10 +28,17 @@ namespace icv6_linux {
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(int initialPage = -1, int initialToolsTab = -1, QWidget *parent = nullptr);
     ~MainWindow() override;
 
+signals:
+    void languageReloadRequested(const QString &langCode, const QRect &geometry, int page, int toolsTab);
+
+protected:
+    void changeEvent(QEvent *ev) override;
+
 private:
+    void applyNavStyle();
     QWidget *buildHostPage();
     QWidget *buildClientPage();
     QWidget *buildStatusPage();
@@ -152,6 +160,8 @@ private:
     QLineEdit *customProcEdit_ = nullptr;
     QCheckBox *mtuCB_ = nullptr;
     QComboBox *logLevelCombo_ = nullptr;
+    QComboBox *langCombo_ = nullptr;
+    QTabWidget *toolsTabs_ = nullptr;
     QLabel *toolsInfoLbl_ = nullptr;
 
     // Runtime state

@@ -11,6 +11,7 @@ set(ICV6_INC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../inc")
 
 add_library(injciv6_linux_core STATIC
     src/config_ipc.cpp
+    src/i18n.cpp
     src/net_utils.cpp
     src/linux_sys.cpp
 )

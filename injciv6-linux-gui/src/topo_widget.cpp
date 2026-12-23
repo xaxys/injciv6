@@ -1,4 +1,5 @@
 #include "topo_widget.h"
+#include "i18n.h"
 
 #include <QPainter>
 #include <QPen>
@@ -54,8 +55,8 @@ void TopoWidget::paintEvent(QPaintEvent *) {
 
     if (!hasSnap_) {
         p.setPen(palette().placeholderText().color());
-        QString msg = !gameRunning_ ? "Civ6 not running"
-                                    : (dllLoaded_ ? "DLL loaded\n(no live state file)" : "Not injected");
+        QString msg = !gameRunning_ ? trText("Civ6 not running")
+                                    : (dllLoaded_ ? trText("DLL loaded\n(no live state file)") : trText("Not injected"));
         p.drawText(r, Qt::AlignCenter, msg);
         return;
     }
@@ -84,7 +85,7 @@ void TopoWidget::paintEvent(QPaintEvent *) {
     const QColor cOrange(0xE0, 0x8A, 0x1E);
 
     if (snap_.role == ICV6_ROLE_HOST) {
-        host = {{cx, r.center().y() - 8.0}, "Host", vipSuffix(snap_.hostVip, ".1"), cGreen, true};
+        host = {{cx, r.center().y() - 8.0}, trText("Host"), vipSuffix(snap_.hostVip, ".1"), cGreen, true};
         int n = snap_.peers.size();
         double ring = std::min(r.width(), r.height() - 28) * 0.5 - 30.0;
         if (ring < 28.0) ring = 28.0;
@@ -103,7 +104,7 @@ void TopoWidget::paintEvent(QPaintEvent *) {
     } else {
         host = {
             {cx, r.top() + 34.0},
-            "Host",
+            trText("Host"),
             vipSuffix(snap_.hostVip, ".1"),
             snap_.hasFlag(ICV6_FLAG_HOST_CONNECTED) ? cGreen : cBlue,
             false,
@@ -118,7 +119,7 @@ void TopoWidget::paintEvent(QPaintEvent *) {
             double x = r.left() + r.width() * double(i + 1) / double(total + 1);
             double y = baseY - 16.0 * std::sin(kPi * double(i + 1) / double(total + 1));
             if (i == 0) {
-                others.push_back({{x, y}, "Me", vipSuffix(snap_.localVip, "?"), cBlue, true});
+                others.push_back({{x, y}, trText("Me"), vipSuffix(snap_.localVip, "?"), cBlue, true});
             } else {
                 const auto &pe = clients[i - 1];
                 others.push_back({{x, y}, QString("P%1").arg(i), vipSuffix(pe.vip, "?"), peerNodeColor(pe), false});
@@ -170,7 +171,7 @@ void TopoWidget::paintEvent(QPaintEvent *) {
     p.setFont(f);
     p.setPen(palette().placeholderText().color());
     QRectF leg(r.left() + 4, r.bottom() - 18, r.width() - 8, 16);
-    p.drawText(leg, Qt::AlignCenter, "── Direct   ┄┄ Relay");
+    p.drawText(leg, Qt::AlignCenter, trText("── Direct   ┄┄ Relay"));
 }
 
 } // namespace icv6_linux

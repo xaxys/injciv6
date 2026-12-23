@@ -1,4 +1,5 @@
 #include "net_utils.h"
+#include "i18n.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -441,16 +442,16 @@ void describeProbeReport(ProbeReport &rep) {
         rep.level = 0;
         if (rep.bestResp.responder_kind == icv6::RESP_DLL) {
             if (rep.bestResp.lobby_active) {
-                rep.title = QString("Reachable! Host lobby open (%1 ms, %2 peer(s))")
+                rep.title = trText("Reachable! Host lobby open (%1 ms, %2 peer(s))")
                                 .arg(rep.bestRttMs)
                                 .arg(rep.bestResp.peer_count);
                 rep.detail = "Network path is clear. Apply/Inject in Client mode, then open Civ6 -> Multiplayer -> LAN -> Refresh.";
             } else {
-                rep.title = QString("Reachable! Host DLL ready (%1 ms)").arg(rep.bestRttMs);
+                rep.title = trText("Reachable! Host DLL ready (%1 ms)").arg(rep.bestRttMs);
                 rep.detail = "Host has injciv6 loaded, waiting for host to create a LAN room.";
             }
         } else {
-            rep.title = QString("Reachable! Host helper online (%1 ms)").arg(rep.bestRttMs);
+            rep.title = trText("Reachable! Host helper online (%1 ms)").arg(rep.bestRttMs);
             rep.detail = "Network and firewall are clear. Host should disable Probe Responder, inject, and create a LAN lobby.";
         }
         if (!rep.bestObsAddr.isEmpty()) {
@@ -460,30 +461,30 @@ void describeProbeReport(ProbeReport &rep) {
     }
     case ProbeOutcome::ConnReset:
         rep.level = 1;
-        rep.title = "Host is online, but ports 62056/62900 are not listening";
+        rep.title = trText("Host is online, but ports 62056/62900 are not listening");
         rep.detail = "Your packets reached the host (not blocked by firewall), but Civ6 lobby / Probe Responder is not active yet.";
         break;
     case ProbeOutcome::Timeout:
         rep.level = 2;
-        rep.title = "No response from host (timed out)";
+        rep.title = trText("No response from host (timed out)");
         rep.detail = is6
             ? "Common causes:\n1. Host firewall blocking UDP 62056 / 62900-62999\n2. Host ISP/router IPv6 firewall blocking inbound UDP\n3. Host IPv6 address changed or mistyped"
             : "Common causes:\n1. Host firewall blocking UDP 62056 / 62900-62999\n2. Wrong IP or not on the same VLAN/LAN\n3. Public IPv4 host needs UDP port forwarding for 62056 & 62900";
         break;
     case ProbeOutcome::NoRoute:
         rep.level = 2;
-        rep.title = is6 ? "No IPv6 route on this machine" : "No route to target address";
+        rep.title = is6 ? trText("No IPv6 route on this machine") : trText("No route to target address");
         rep.detail = is6
             ? "Target is IPv6, but your system does not have working IPv6 connectivity. Check Network Diagnostics or use a VLAN (Tailscale/ZeroTier)."
             : "Verify your LAN or virtual LAN (Tailscale/ZeroTier/WireGuard) interface is connected.";
         break;
     case ProbeOutcome::ResolveFail:
         rep.level = 2;
-        rep.title = "Domain name resolution failed";
+        rep.title = trText("Domain name resolution failed");
         break;
     default:
         rep.level = 2;
-        rep.title = "Probe failed (local network error)";
+        rep.title = trText("Probe failed (local network error)");
         for (const auto &p : rep.ports) {
             if (!p.errMsg.isEmpty()) {
                 rep.detail = p.errMsg;
@@ -525,12 +526,12 @@ const QMap<int, ErrorInfo> &errorTable() {
 
 QString addrKindName(AddrKind k) {
     switch (k) {
-    case AddrKind::IPv6:       return "Public IPv6";
-    case AddrKind::IPv4Public: return "Public IPv4";
-    case AddrKind::IPv4LAN:    return "LAN IPv4";
-    case AddrKind::IPv4VLAN:   return "VLAN IPv4";
-    case AddrKind::Domain:     return "Domain";
-    default:                   return "Invalid";
+    case AddrKind::IPv6:       return trText("Public IPv6");
+    case AddrKind::IPv4Public: return trText("Public IPv4");
+    case AddrKind::IPv4LAN:    return trText("LAN IPv4");
+    case AddrKind::IPv4VLAN:   return trText("VLAN IPv4");
+    case AddrKind::Domain:     return trText("Domain");
+    default:                   return trText("Invalid");
     }
 }
 
@@ -846,19 +847,20 @@ QString LocalAddr::displayChoice() const {
     QString tag;
     switch (kind) {
     case AddrKind::IPv6:
-        if (recommended) tag = "Recommended IPv6";
+        if (recommended) tag = trText("Recommended IPv6");
         else if (isIPv6ULA(addr) && !vlanName.isEmpty()) tag = vlanName + " IPv6";
-        else if (temporary) tag = "Temp IPv6";
+        else if (temporary) tag = trText("Temp IPv6");
         else tag = "IPv6";
         break;
     case AddrKind::IPv4VLAN:
-        tag = (recommended ? "Recommended " : "") + (vlanName.isEmpty() ? "VLAN" : vlanName);
+        tag = (recommended ? (trText("Recommended LAN").section(' ', 0, 0) + " ") : "") +
+              (vlanName.isEmpty() ? "VLAN" : vlanName);
         break;
     case AddrKind::IPv4Public:
-        tag = recommended ? "Recommended Public IPv4" : "Public IPv4";
+        tag = recommended ? trText("Recommended Public IPv4") : trText("Public IPv4");
         break;
     default:
-        tag = recommended ? "Recommended LAN" : "LAN";
+        tag = recommended ? trText("Recommended LAN") : trText("LAN");
         break;
     }
     return QString("[%1] %2 (%3)").arg(tag, addr.toString(), iface);
