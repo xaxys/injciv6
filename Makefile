@@ -11,8 +11,12 @@ core: $(coredir)
 
 # native Linux Qt6 GUI (builds directly on Linux; zero conflict with Windows targets)
 linux-gui:
-	cmake -S injciv6-linux-gui -B injciv6-linux-gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-	cmake --build injciv6-linux-gui/build
+	@if command -v ninja >/dev/null 2>&1; then \
+		cmake -S injciv6-linux-gui -B injciv6-linux-gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release; \
+	else \
+		cmake -S injciv6-linux-gui -B injciv6-linux-gui/build -DCMAKE_BUILD_TYPE=Release; \
+	fi
+	cmake --build injciv6-linux-gui/build --parallel
 	@ echo Linux GUI build done !
 
 $(subdir):

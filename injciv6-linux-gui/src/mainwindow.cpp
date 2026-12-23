@@ -517,7 +517,7 @@ QWidget *MainWindow::buildStatusPage() {
     auto *midRow = new QHBoxLayout;
     peerTable_ = new QTableWidget(0, 7);
     peerTable_->setHorizontalHeaderLabels(
-        {T("Role:"), T("Virtual IP"), T("Real Address"), T("Link"), T("State"), T("RTT"), T("Tx/Rx")});
+        {T("Role"), T("Virtual IP"), T("Real Address"), T("Link"), T("State"), T("RTT"), T("Tx/Rx")});
     peerTable_->verticalHeader()->setVisible(false);
     peerTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     peerTable_->setSelectionBehavior(QAbstractItemView::SelectRows);

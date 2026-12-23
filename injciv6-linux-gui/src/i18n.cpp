@@ -154,6 +154,7 @@ private:
             {"Probe failed: %1", "测试失败: %1"},
 
             // Status page
+            {"Role", "身份"},
             {"Role:", "角色:"},
             {"Local VIP:", "本机 VIP:"},
             {"Host VIP:", "房主 VIP:"},
