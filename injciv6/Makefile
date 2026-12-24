@@ -26,7 +26,15 @@ $(objdir)%.o: %.cpp injciv6.h ../inc/inject.h
 .PHONY: check clean all
 
 check:
+ifeq ($(OS),Windows_NT)
 	@ if not exist obj md obj
+else
+	@ mkdir -p obj $(bindir)
+endif
 
 clean:
+ifeq ($(OS),Windows_NT)
 	@ if exist obj del /q obj\*.o
+else
+	@ rm -f obj/*.o
+endif

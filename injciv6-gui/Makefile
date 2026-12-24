@@ -7,7 +7,11 @@ TARGET     := $(PACKAGE_NAME).exe
 BIN_DIR    := ../bin
 VERSION    := 0.4.1
 BUILD_TAGS := $(shell git describe --tags --always --dirty=-dev)
+ifeq ($(OS),Windows_NT)
 BUILD_TIME := $(shell powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'")
+else
+BUILD_TIME := $(shell date '+%Y-%m-%d %H:%M:%S')
+endif
 GIT_COMMIT := $(shell git rev-parse --short HEAD)
 GO_VERSION := $(subst go version ,,$(shell $(GO) version))
 GOWINRES   ?= go-winres
@@ -46,6 +50,10 @@ run: build
 	@$(BIN_DIR)/$(TARGET)
 
 clean:
+ifeq ($(OS),Windows_NT)
 	-@del /q rsrc_windows_*.syso 2>nul
+else
+	@rm -f rsrc_windows_*.syso
+endif
 
 .PHONY: all gen setup build test run clean

@@ -157,6 +157,24 @@
 
 要编译 injciv6-gui，需要安装 Go 语言环境，然后按原样使用 `make` 即可
 
+---
+
+### Linux 交叉编译
+
+如您想在 Linux 中使用 Wine / Proton 运行 Windows 版 文明6 的注入器，可以进行交叉编译。
+
+但**请注意**：本项目不支持 Linux 原生版文明6，仅适配在 Linux 下通过 Wine / Steam Play（Proton）运行的 Windows 版文明6。
+
+社区提供的 Proton/Wine 启动与注入前端（Qt6）：[amas127/injciv6-linux-gui](https://github.com/amas127/injciv6-linux-gui)。
+
+在 Linux 上可使用 x86_64 MinGW-w64 工具链（`x86_64-w64-mingw32-g++`）交叉编译核心组件：
+
+```bash
+make core
+```
+
+生成 `bin/hookdll64.dll`、`bin/injector64.exe`、`bin/injciv6.exe` 与 `bin/civ6remove.exe`（若同时安装了 `i686-w64-mingw32-g++` 也会一并编译 32 位目标）。在 Wine / Proton 环境下运行时，`hookdll64.dll` 会自动将实时状态镜像到 `<游戏目录>/injciv6-state.bin`（也可通过环境变量 `INJCIV6_STATE_FILE` 指定路径），便于 Linux 侧外部工具读取。
+
 ## 原理简述
 
 ### 游戏发现

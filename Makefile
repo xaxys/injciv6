@@ -22,6 +22,10 @@ $(cleandir):
 .PHONY: all core test clean $(subdir)
 
 clean: $(cleandir)
+ifeq ($(OS),Windows_NT)
 	@ if exist bin\*.exe del /q bin\*.exe
 	@ if exist bin\*.dll del /q bin\*.dll
+else
+	@ rm -f bin/*.exe bin/*.dll
+endif
 	@ echo Clean done !
